@@ -16,6 +16,8 @@ jobs:
   build-flutter-x64:
     runs-on: windows-latest
     timeout-minutes: 120
+    env:
+      CMAKE_GENERATOR: "Visual Studio 17 2022"
     steps:
       - name: 检出源码（含 submodule）
         uses: actions/checkout@v4
@@ -79,10 +81,8 @@ jobs:
           Write-Host "服务器配置已设置: $env:RENDEZVOUS_SERVER"
           Write-Host "公钥已设置: $($env:RS_PUB_KEY.Substring(0,10))..."
 
-      - name: 安装 VS C++ 构建工具（Flutter 依赖）
-        run: |
-          choco install visualstudio2022buildtools --package-parameters "--add Microsoft.VisualStudio.Workload.NativeDesktop --includeRecommended" -y
-          refreshenv
+      - name: 设置 MSVC 环境（让 CMake 找到 VS 2022）
+        uses: ilammy/msvc-dev-cmd@v1
 
       - name: 编译 Flutter 64位
         shell: powershell
