@@ -50,5 +50,12 @@ jobs:
           flutter pub upgrade
           flutter pub run build_runner build --delete-conflicting-outputs 2>&1
           Write-Host "=== build_runner exit: $LASTEXITCODE ==="
+          
+          # Generate bridge.dart using flutter_rust_bridge_codegen
+          cargo install flutter_rust_bridge_codegen --version 1.80.1 --features uuid --locked 2>&1
+          Write-Host "=== cargo install exit: $LASTEXITCODE ==="
+          flutter_rust_bridge_codegen --rust-input ..\src\flutter_ffi.rs --dart-output ./lib/generated_bridge.dart --c-output ./macos/Runner/bridge_generated.h 2>&1
+          Write-Host "=== frb_codegen exit: $LASTEXITCODE ==="
+          
           flutter build windows --release 2>&1
           Write-Host "=== exit code: $LASTEXITCODE ==="
