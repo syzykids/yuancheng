@@ -1,0 +1,210 @@
+# ============================================================
+# GitHub Actions 工作流：双内核定制客户端编译
+# ============================================================
+# 功能：自动应用补丁 + 嵌入服务器配置 + 编译 32位Sciter + 64位Flutter 双内核
+# 使用：放入 fork 仓库的 .github/workflows/ 目录，在 Actions 页面手动触发
+# ============================================================
+
+name: Build Custom RustDesk Client
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'RustDesk 版本 Tag (如 1.4.6)'
+        required: true
+        default: '1.4.6'
+
+jobs:
+  # ============================================================
+  # Job 1: 32位 Sciter 内核（Win7/Win8/Win10 32位 兼容）
+  # ============================================================
+  build-sciter-x86:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+        with:
+          repository: rustdesk/rustdesk
+          ref: ${{ inputs.version }}
+          fetch-depth: 0
+
+      - name: 安装 Rust 工具链（含 32位目标）
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: i686-pc-windows-msvc
+
+      - name: 安装 Python（构建脚本依赖）
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: 应用定制补丁
+        shell: powershell
+        run: |
+          # --- 补丁 1：config.rs — 锁定点击接受，不设白名单 ---
+          $configFile = "libs\hbb_common\src\config.rs"
+          $configContent = Get-Content $configFile -Raw
+          $configContent = $configContent -replace '"approve-mode"\s*=>\s*"[^"]*"\.to_owned\(\)', '"approve-mode" => "click".to_owned()'
+          $configContent = $configContent -replace '"whitelist"\s*=>\s*"[^"]*"\.to_owned\(\)', '"whitelist" => "".to_owned()'
+          Set-Content $configFile $configContent -NoNewline
+          Write-Host "config.rs 补丁已应用"
+
+          # --- 补丁 2：index.html — Sciter 界面隐藏元素 ---
+          $htmlFile = "src\ui\index.html"
+          if (Test-Path $htmlFile) {
+              $htmlContent = Get-Content $htmlFile -Raw
+              $htmlContent = $htmlContent -replace '(<div[^>]*id="remote-input"[^>]*>)', '$1 style="display:none;"'
+              $htmlContent = $htmlContent -replace '(<button[^>]*id="install-btn"[^>]*>)', '$1 style="display:none;"'
+              $htmlContent = $htmlContent -replace '(<div[^>]*id="settings-btn"[^>]*>)', '$1 style="display:none;"'
+              Set-Content $htmlFile $htmlContent -NoNewline
+              Write-Host "index.html 补丁已应用"
+          } else {
+              Write-Host "index.html 未找到，跳过"
+          }
+
+      - name: 设置构建变量（服务器配置嵌入）
+        shell: powershell
+        run: |
+          $env:RENDEZVOUS_SERVER = "${{ secrets.RENDEZVOUS_SERVER }}"
+          $env:RS_PUB_KEY = "${{ secrets.RS_PUB_KEY }}"
+          [System.Environment]::SetEnvironmentVariable("RENDEZVOUS_SERVER", $env:RENDEZVOUS_SERVER, "Process")
+          [System.Environment]::SetEnvironmentVariable("RS_PUB_KEY", $env:RS_PUB_KEY, "Process")
+          Write-Host "服务器配置已设置: $env:RENDEZVOUS_SERVER"
+          Write-Host "公钥已设置: $($env:RS_PUB_KEY.Substring(0,10))..."
+
+      - name: 编译 Sciter 32位
+        shell: powershell
+        run: |
+          cargo build --release --target i686-pc-windows-msvc --features sciter
+          Write-Host "编译完成"
+
+      - name: 上传 Sciter x86 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustdesk-sciter-x86
+          path: target/i686-pc-windows-msvc/release/rustdesk.exe
+          retention-days: 30
+
+  # ============================================================
+  # Job 2: 64位 Flutter 内核（Win10/Win11 64位 体验最佳）
+  # ============================================================
+  build-flutter-x64:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+        with:
+          repository: rustdesk/rustdesk
+          ref: ${{ inputs.version }}
+          fetch-depth: 0
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: 安装 Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: stable
+          cache: true
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: 应用定制补丁
+        shell: powershell
+        run: |
+          # --- 补丁 1：config.rs — 锁定点击接受，不设白名单 ---
+          $configFile = "libs\hbb_common\src\config.rs"
+          $configContent = Get-Content $configFile -Raw
+          $configContent = $configContent -replace '"approve-mode"\s*=>\s*"[^"]*"\.to_owned\(\)', '"approve-mode" => "click".to_owned()'
+          $configContent = $configContent -replace '"whitelist"\s*=>\s*"[^"]*"\.to_owned\(\)', '"whitelist" => "".to_owned()'
+          Set-Content $configFile $configContent -NoNewline
+          Write-Host "config.rs 补丁已应用"
+
+          # --- 补丁 2：desktop_home_page.dart — Flutter 界面隐藏元素 ---
+          $dartFile = "flutter\lib\desktop\pages\desktop_home_page.dart"
+          if (Test-Path $dartFile) {
+              $dartContent = Get-Content $dartFile -Raw
+              $dartContent = $dartContent -replace '(child:\s*RemoteInput\()', 'child: Visibility(visible: false, maintainSize: false, maintainAnimation: false, maintainState: false, child: RemoteInput('
+              $dartContent = $dartContent -replace '(child:\s*Install\()', 'child: Visibility(visible: false, maintainSize: false, maintainAnimation: false, maintainState: false, child: Install('
+              $dartContent = $dartContent -replace '(child:\s*Settings\()', 'child: Visibility(visible: false, maintainSize: false, maintainAnimation: false, maintainState: false, child: Settings('
+              Set-Content $dartFile $dartContent -NoNewline
+              Write-Host "desktop_home_page.dart 补丁已应用"
+          } else {
+              Write-Host "desktop_home_page.dart 未找到，跳过"
+          }
+
+      - name: 设置构建变量（服务器配置嵌入）
+        shell: powershell
+        run: |
+          $env:RENDEZVOUS_SERVER = "${{ secrets.RENDEZVOUS_SERVER }}"
+          $env:RS_PUB_KEY = "${{ secrets.RS_PUB_KEY }}"
+          [System.Environment]::SetEnvironmentVariable("RENDEZVOUS_SERVER", $env:RENDEZVOUS_SERVER, "Process")
+          [System.Environment]::SetEnvironmentVariable("RS_PUB_KEY", $env:RS_PUB_KEY, "Process")
+          Write-Host "服务器配置已设置: $env:RENDEZVOUS_SERVER"
+          Write-Host "公钥已设置: $($env:RS_PUB_KEY.Substring(0,10))..."
+
+      - name: 编译 Flutter 64位
+        shell: powershell
+        run: |
+          cd flutter
+          flutter build windows --release
+          Write-Host "Flutter 编译完成"
+
+      - name: 上传 Flutter x64 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustdesk-flutter-x64
+          path: flutter/build/windows/x64/runner/Release/
+          retention-days: 30
+
+  # ============================================================
+  # Job 3: 打包 NSIS 双内核安装包
+  # ============================================================
+  build-nsis-installer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    needs: [build-sciter-x86, build-flutter-x64]
+    steps:
+      - name: 检出 NSIS 脚本
+        uses: actions/checkout@v4
+        with:
+          path: nsis-script
+
+      - name: 下载编译产物
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: 安装 NSIS
+        run: |
+          choco install nsis -y
+          refreshenv
+
+      - name: 编译 NSIS 安装包
+        shell: powershell
+        run: |
+          # 重命名内核文件
+          New-Item -ItemType Directory -Path "artifacts/flutter_x64" -Force | Out-Null
+          Copy-Item "artifacts/rustdesk-sciter-x86/rustdesk.exe" "artifacts/core_win7_x86.exe" -Force
+          Copy-Item "artifacts/rustdesk-flutter-x64/*" "artifacts/flutter_x64/" -Recurse -Force
+          Copy-Item "artifacts/flutter_x64/rustdesk.exe" "artifacts/core_win10_x64.exe" -Force
+
+          # 编译 NSIS 安装包
+          cd nsis-script
+          makensis custom-client.nsi
+          Write-Host "NSIS 安装包编译完成"
+
+      - name: 上传 NSIS 安装包
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustdesk-custom-installer
+          path: nsis-script/dist/*.exe
+          retention-days: 30
