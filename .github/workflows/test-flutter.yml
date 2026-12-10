@@ -7,7 +7,7 @@ on:
 jobs:
   test-flutter:
     runs-on: windows-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - name: Install unzip
         run: |
@@ -36,26 +36,52 @@ jobs:
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Build Flutter
+      - name: Fix file_picker version
         shell: powershell
         run: |
           cd flutter
           $pubspec = "pubspec.yaml"
-          $content = Get-Content $pubspec -Raw
-          $content = $content -replace 'file_picker:\s*\^5\.1\.0', 'file_picker: ^8.0.0'
-          Set-Content $pubspec $content -NoNewline
-          Write-Host "file_picker upgraded to ^8.0.0"
+          $c = Get-Content $pubspec -Raw
+          $c = $c -replace 'file_picker:\s*\^5\.1\.0', 'file_picker: ^8.0.0'
+          Set-Content $pubspec $c -NoNewline
+          Write-Host "file_picker upgraded"
+
+      - name: Flutter pub get
+        shell: powershell
+        run: |
+          cd flutter
           Remove-Item "pubspec.lock" -Force -ErrorAction SilentlyContinue
           flutter clean
-          flutter pub upgrade
+          flutter pub upgrade 2>&1
+          Write-Host "=== pub upgrade exit: $LASTEXITCODE ==="
+
+      - name: Build runner
+        shell: powershell
+        run: |
+          cd flutter
           flutter pub run build_runner build --delete-conflicting-outputs 2>&1
           Write-Host "=== build_runner exit: $LASTEXITCODE ==="
-          
-          # Generate bridge.dart using flutter_rust_bridge_codegen
+
+      - name: Install frb codegen
+        run: |
           cargo install flutter_rust_bridge_codegen --version 1.80.1 --features uuid --locked 2>&1
           Write-Host "=== cargo install exit: $LASTEXITCODE ==="
+
+      - name: Generate bridge
+        shell: powershell
+        run: |
+          cd flutter
           flutter_rust_bridge_codegen --rust-input ..\src\flutter_ffi.rs --dart-output ./lib/generated_bridge.dart --c-output ./macos/Runner/bridge_generated.h 2>&1
-          Write-Host "=== frb_codegen exit: $LASTEXITCODE ==="
-          
+          Write-Host "=== frb exit: $LASTEXITCODE ==="
+          if (Test-Path "lib\generated_bridge.dart") {
+              Write-Host "generated_bridge.dart EXISTS"
+          } else {
+              Write-Host "generated_bridge.dart MISSING"
+          }
+
+      - name: Build Flutter Windows
+        shell: powershell
+        run: |
+          cd flutter
           flutter build windows --release 2>&1
           Write-Host "=== exit code: $LASTEXITCODE ==="
