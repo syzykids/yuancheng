@@ -26,7 +26,6 @@ jobs:
       - name: 检出源码
         uses: actions/checkout@v4
         with:
-          repository: rustdesk/rustdesk
           ref: ${{ inputs.version }}
           fetch-depth: 0
 
@@ -97,7 +96,6 @@ jobs:
       - name: 检出源码
         uses: actions/checkout@v4
         with:
-          repository: rustdesk/rustdesk
           ref: ${{ inputs.version }}
           fetch-depth: 0
 
@@ -197,14 +195,37 @@ jobs:
           Copy-Item "artifacts/rustdesk-flutter-x64/*" "artifacts/flutter_x64/" -Recurse -Force
           Copy-Item "artifacts/flutter_x64/rustdesk.exe" "artifacts/core_win10_x64.exe" -Force
 
-          # 编译 NSIS 安装包
-          cd nsis-script
-          makensis custom-client.nsi
-          Write-Host "NSIS 安装包编译完成"
+          # 自动查找 custom-client.nsi（无论放在仓库哪个目录）
+          $nsiFile = Get-ChildItem -Path "nsis-script" -Filter "custom-client.nsi" -Recurse | Select-Object -First 1
+          if ($nsiFile) {
+              Write-Host "找到 NSIS 脚本: $($nsiFile.FullName)"
+              # 把内核文件复制到 NSIS 脚本所在目录
+              Copy-Item "artifacts/core_win7_x86.exe" $nsiFile.DirectoryName -Force
+              Copy-Item "artifacts/core_win10_x64.exe" $nsiFile.DirectoryName -Force
+              Copy-Item "artifacts/launcher.ps1" $nsiFile.DirectoryName -Force -ErrorAction SilentlyContinue
+              # 查找 launcher.ps1（如果存在）
+              $ps1File = Get-ChildItem -Path "nsis-script" -Filter "launcher.ps1" -Recurse | Select-Object -First 1
+              if ($ps1File) {
+                  # launcher.ps1 已在上面复制
+              }
+              # 编译 NSIS 安装包
+              Set-Location $nsiFile.DirectoryName
+              makensis custom-client.nsi
+              Write-Host "NSIS 安装包编译完成"
+              # 上传 dist 目录
+              $distDir = Join-Path $nsiFile.DirectoryName "dist"
+              if (Test-Path $distDir) {
+                  New-Item -ItemType Directory -Path "nsis-output" -Force | Out-Null
+                  Copy-Item "$distDir\*" "nsis-output/" -Force
+              }
+          } else {
+              Write-Host "未找到 custom-client.nsi，跳过 NSIS 打包"
+              Write-Host "请将 custom-client.nsi 上传到仓库任意目录"
+          }
 
       - name: 上传 NSIS 安装包
         uses: actions/upload-artifact@v4
         with:
           name: rustdesk-custom-installer
-          path: nsis-script/dist/*.exe
+          path: nsis-output/*.exe
           retention-days: 30
