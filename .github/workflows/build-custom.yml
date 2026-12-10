@@ -95,8 +95,7 @@ jobs:
 
   # ============================================================
   # Job 2: 32位 Sciter 内核（Win7/Win8 兼容）
-  # 注意：Sciter UI 已在 RustDesk 中标记为 deprecated
-  #       如编译失败，可跳过此 Job，仅用 Flutter 版
+  # 从 1.5.5 tag 编译（最后一个支持 Sciter 的版本）
   # ============================================================
   build-sciter-x86:
     runs-on: windows-latest
@@ -105,7 +104,7 @@ jobs:
       - name: 检出源码（含 submodule）
         uses: actions/checkout@v4
         with:
-          ref: master
+          ref: 1.5.5
           fetch-depth: 0
           submodules: recursive
 
@@ -167,7 +166,6 @@ jobs:
           name: rustdesk-sciter-x86
           path: target/i686-pc-windows-msvc/release/rustdesk.exe
           retention-days: 30
-          continue-on-error: true
 
   # ============================================================
   # Job 3: 打包 NSIS 双内核安装包
@@ -175,7 +173,7 @@ jobs:
   build-nsis-installer:
     runs-on: windows-latest
     timeout-minutes: 30
-    needs: [build-flutter-x64]
+    needs: [build-flutter-x64, build-sciter-x86]
     steps:
       - name: 检出 NSIS 脚本
         uses: actions/checkout@v4
