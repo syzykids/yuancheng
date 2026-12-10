@@ -21,6 +21,7 @@ jobs:
       - name: 检出源码
         uses: actions/checkout@v4
         with:
+          ref: master
           fetch-depth: 0
 
       - name: 安装 Rust 工具链（含 32位目标）
@@ -90,6 +91,7 @@ jobs:
       - name: 检出源码
         uses: actions/checkout@v4
         with:
+          ref: master
           fetch-depth: 0
 
       - name: 安装 Rust 工具链
@@ -166,6 +168,7 @@ jobs:
       - name: 检出 NSIS 脚本
         uses: actions/checkout@v4
         with:
+          ref: master
           path: nsis-script
 
       - name: 下载编译产物
