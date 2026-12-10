@@ -1,8 +1,7 @@
 # ============================================================
-# GitHub Actions 工作流：双内核定制客户端编译
+# GitHub Actions 工作流：定制客户端编译
 # ============================================================
-# 功能：自动应用补丁 + 嵌入服务器配置 + 编译 32位Sciter + 64位Flutter 双内核
-# 使用：放入 fork 仓库的 .github/workflows/ 目录，在 Actions 页面手动触发
+# 功能：初始化 submodule + 应用补丁 + 嵌入服务器配置 + 编译
 # ============================================================
 
 name: Build Custom RustDesk Client
@@ -12,87 +11,18 @@ on:
 
 jobs:
   # ============================================================
-  # Job 1: 32位 Sciter 内核（Win7/Win8/Win10 32位 兼容）
-  # ============================================================
-  build-sciter-x86:
-    runs-on: windows-latest
-    timeout-minutes: 60
-    steps:
-      - name: 检出源码
-        uses: actions/checkout@v4
-        with:
-          ref: master
-          fetch-depth: 0
-
-      - name: 安装 Rust 工具链（含 32位目标）
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: i686-pc-windows-msvc
-
-      - name: 安装 Python（构建脚本依赖）
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-
-      - name: 应用定制补丁
-        shell: powershell
-        run: |
-          # --- 补丁 1：config.rs — 锁定点击接受，不设白名单 ---
-          $configFile = "libs\hbb_common\src\config.rs"
-          $configContent = Get-Content $configFile -Raw
-          $configContent = $configContent -replace '"approve-mode"\s*=>\s*"[^"]*"\.to_owned\(\)', '"approve-mode" => "click".to_owned()'
-          $configContent = $configContent -replace '"whitelist"\s*=>\s*"[^"]*"\.to_owned\(\)', '"whitelist" => "".to_owned()'
-          Set-Content $configFile $configContent -NoNewline
-          Write-Host "config.rs 补丁已应用"
-
-          # --- 补丁 2：index.html — Sciter 界面隐藏元素 ---
-          $htmlFile = "src\ui\index.html"
-          if (Test-Path $htmlFile) {
-              $htmlContent = Get-Content $htmlFile -Raw
-              $htmlContent = $htmlContent -replace '(<div[^>]*id="remote-input"[^>]*>)', '$1 style="display:none;"'
-              $htmlContent = $htmlContent -replace '(<button[^>]*id="install-btn"[^>]*>)', '$1 style="display:none;"'
-              $htmlContent = $htmlContent -replace '(<div[^>]*id="settings-btn"[^>]*>)', '$1 style="display:none;"'
-              Set-Content $htmlFile $htmlContent -NoNewline
-              Write-Host "index.html 补丁已应用"
-          } else {
-              Write-Host "index.html 未找到，跳过"
-          }
-
-      - name: 设置构建变量（服务器配置嵌入）
-        shell: powershell
-        run: |
-          $env:RENDEZVOUS_SERVER = "${{ secrets.RENDEZVOUS_SERVER }}"
-          $env:RS_PUB_KEY = "${{ secrets.RS_PUB_KEY }}"
-          [System.Environment]::SetEnvironmentVariable("RENDEZVOUS_SERVER", $env:RENDEZVOUS_SERVER, "Process")
-          [System.Environment]::SetEnvironmentVariable("RS_PUB_KEY", $env:RS_PUB_KEY, "Process")
-          Write-Host "服务器配置已设置: $env:RENDEZVOUS_SERVER"
-          Write-Host "公钥已设置: $($env:RS_PUB_KEY.Substring(0,10))..."
-
-      - name: 编译 Sciter 32位
-        shell: powershell
-        run: |
-          cargo build --release --target i686-pc-windows-msvc --features sciter
-          Write-Host "编译完成"
-
-      - name: 上传 Sciter x86 产物
-        uses: actions/upload-artifact@v4
-        with:
-          name: rustdesk-sciter-x86
-          path: target/i686-pc-windows-msvc/release/rustdesk.exe
-          retention-days: 30
-
-  # ============================================================
-  # Job 2: 64位 Flutter 内核（Win10/Win11 64位 体验最佳）
+  # Job 1: 64位 Flutter 内核（Win10/Win11）
   # ============================================================
   build-flutter-x64:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
-      - name: 检出源码
+      - name: 检出源码（含 submodule）
         uses: actions/checkout@v4
         with:
           ref: master
           fetch-depth: 0
+          submodules: recursive
 
       - name: 安装 Rust 工具链
         uses: dtolnay/rust-toolchain@stable
@@ -114,11 +44,17 @@ jobs:
         run: |
           # --- 补丁 1：config.rs — 锁定点击接受，不设白名单 ---
           $configFile = "libs\hbb_common\src\config.rs"
-          $configContent = Get-Content $configFile -Raw
-          $configContent = $configContent -replace '"approve-mode"\s*=>\s*"[^"]*"\.to_owned\(\)', '"approve-mode" => "click".to_owned()'
-          $configContent = $configContent -replace '"whitelist"\s*=>\s*"[^"]*"\.to_owned\(\)', '"whitelist" => "".to_owned()'
-          Set-Content $configFile $configContent -NoNewline
-          Write-Host "config.rs 补丁已应用"
+          if (Test-Path $configFile) {
+              $configContent = Get-Content $configFile -Raw
+              $configContent = $configContent -replace '"approve-mode"\s*=>\s*"[^"]*"\.to_owned\(\)', '"approve-mode" => "click".to_owned()'
+              $configContent = $configContent -replace '"whitelist"\s*=>\s*"[^"]*"\.to_owned\(\)', '"whitelist" => "".to_owned()'
+              Set-Content $configFile $configContent -NoNewline
+              Write-Host "config.rs 补丁已应用"
+          } else {
+              Write-Host "config.rs 未找到: $configFile"
+              Write-Host "列出 libs 目录内容："
+              Get-ChildItem "libs" -Recurse -Filter "config.rs" | ForEach-Object { Write-Host $_.FullName }
+          }
 
           # --- 补丁 2：desktop_home_page.dart — Flutter 界面隐藏元素 ---
           $dartFile = "flutter\lib\desktop\pages\desktop_home_page.dart"
@@ -158,12 +94,88 @@ jobs:
           retention-days: 30
 
   # ============================================================
+  # Job 2: 32位 Sciter 内核（Win7/Win8 兼容）
+  # 注意：Sciter UI 已在 RustDesk 中标记为 deprecated
+  #       如编译失败，可跳过此 Job，仅用 Flutter 版
+  # ============================================================
+  build-sciter-x86:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: 检出源码（含 submodule）
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: 安装 Rust 工具链（含 32位目标）
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: i686-pc-windows-msvc
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: 应用定制补丁
+        shell: powershell
+        run: |
+          # --- 补丁 1：config.rs ---
+          $configFile = "libs\hbb_common\src\config.rs"
+          if (Test-Path $configFile) {
+              $configContent = Get-Content $configFile -Raw
+              $configContent = $configContent -replace '"approve-mode"\s*=>\s*"[^"]*"\.to_owned\(\)', '"approve-mode" => "click".to_owned()'
+              $configContent = $configContent -replace '"whitelist"\s*=>\s*"[^"]*"\.to_owned\(\)', '"whitelist" => "".to_owned()'
+              Set-Content $configFile $configContent -NoNewline
+              Write-Host "config.rs 补丁已应用"
+          } else {
+              Write-Host "config.rs 未找到: $configFile"
+          }
+
+          # --- 补丁 2：index.html — Sciter 界面隐藏元素 ---
+          $htmlFile = "src\ui\index.html"
+          if (Test-Path $htmlFile) {
+              $htmlContent = Get-Content $htmlFile -Raw
+              $htmlContent = $htmlContent -replace '(<div[^>]*id="remote-input"[^>]*>)', '$1 style="display:none;"'
+              $htmlContent = $htmlContent -replace '(<button[^>]*id="install-btn"[^>]*>)', '$1 style="display:none;"'
+              $htmlContent = $htmlContent -replace '(<div[^>]*id="settings-btn"[^>]*>)', '$1 style="display:none;"'
+              Set-Content $htmlFile $htmlContent -NoNewline
+              Write-Host "index.html 补丁已应用"
+          } else {
+              Write-Host "index.html 未找到，跳过（Sciter UI 可能已移除）"
+          }
+
+      - name: 设置构建变量
+        shell: powershell
+        run: |
+          $env:RENDEZVOUS_SERVER = "${{ secrets.RENDEZVOUS_SERVER }}"
+          $env:RS_PUB_KEY = "${{ secrets.RS_PUB_KEY }}"
+          [System.Environment]::SetEnvironmentVariable("RENDEZVOUS_SERVER", $env:RENDEZVOUS_SERVER, "Process")
+          [System.Environment]::SetEnvironmentVariable("RS_PUB_KEY", $env:RS_PUB_KEY, "Process")
+
+      - name: 编译 Sciter 32位
+        shell: powershell
+        run: |
+          cargo build --release --target i686-pc-windows-msvc --features sciter
+          Write-Host "Sciter 编译完成"
+
+      - name: 上传 Sciter x86 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustdesk-sciter-x86
+          path: target/i686-pc-windows-msvc/release/rustdesk.exe
+          retention-days: 30
+          continue-on-error: true
+
+  # ============================================================
   # Job 3: 打包 NSIS 双内核安装包
   # ============================================================
   build-nsis-installer:
     runs-on: windows-latest
     timeout-minutes: 30
-    needs: [build-sciter-x86, build-flutter-x64]
+    needs: [build-flutter-x64]
     steps:
       - name: 检出 NSIS 脚本
         uses: actions/checkout@v4
@@ -185,30 +197,33 @@ jobs:
       - name: 编译 NSIS 安装包
         shell: powershell
         run: |
-          # 重命名内核文件
+          # 准备内核文件
           New-Item -ItemType Directory -Path "artifacts/flutter_x64" -Force | Out-Null
-          Copy-Item "artifacts/rustdesk-sciter-x86/rustdesk.exe" "artifacts/core_win7_x86.exe" -Force
           Copy-Item "artifacts/rustdesk-flutter-x64/*" "artifacts/flutter_x64/" -Recurse -Force
           Copy-Item "artifacts/flutter_x64/rustdesk.exe" "artifacts/core_win10_x64.exe" -Force
 
-          # 自动查找 custom-client.nsi（无论放在仓库哪个目录）
+          # 如果 Sciter 编译成功，也复制进来
+          if (Test-Path "artifacts/rustdesk-sciter-x86/rustdesk.exe") {
+              Copy-Item "artifacts/rustdesk-sciter-x86/rustdesk.exe" "artifacts/core_win7_x86.exe" -Force
+          } else {
+              Write-Host "Sciter 内核未编译成功，跳过双内核打包"
+          }
+
+          # 自动查找 custom-client.nsi
           $nsiFile = Get-ChildItem -Path "nsis-script" -Filter "custom-client.nsi" -Recurse | Select-Object -First 1
           if ($nsiFile) {
               Write-Host "找到 NSIS 脚本: $($nsiFile.FullName)"
-              # 把内核文件复制到 NSIS 脚本所在目录
-              Copy-Item "artifacts/core_win7_x86.exe" $nsiFile.DirectoryName -Force
               Copy-Item "artifacts/core_win10_x64.exe" $nsiFile.DirectoryName -Force
-              Copy-Item "artifacts/launcher.ps1" $nsiFile.DirectoryName -Force -ErrorAction SilentlyContinue
-              # 查找 launcher.ps1（如果存在）
+              if (Test-Path "artifacts/core_win7_x86.exe") {
+                  Copy-Item "artifacts/core_win7_x86.exe" $nsiFile.DirectoryName -Force
+              }
               $ps1File = Get-ChildItem -Path "nsis-script" -Filter "launcher.ps1" -Recurse | Select-Object -First 1
               if ($ps1File) {
-                  # launcher.ps1 已在上面复制
+                  Copy-Item $ps1File.FullName $nsiFile.DirectoryName -Force
               }
-              # 编译 NSIS 安装包
               Set-Location $nsiFile.DirectoryName
               makensis custom-client.nsi
               Write-Host "NSIS 安装包编译完成"
-              # 上传 dist 目录
               $distDir = Join-Path $nsiFile.DirectoryName "dist"
               if (Test-Path $distDir) {
                   New-Item -ItemType Directory -Path "nsis-output" -Force | Out-Null
@@ -216,7 +231,6 @@ jobs:
               }
           } else {
               Write-Host "未找到 custom-client.nsi，跳过 NSIS 打包"
-              Write-Host "请将 custom-client.nsi 上传到仓库任意目录"
           }
 
       - name: 上传 NSIS 安装包
@@ -225,3 +239,4 @@ jobs:
           name: rustdesk-custom-installer
           path: nsis-output/*.exe
           retention-days: 30
+          if-no-files-found: ignore
