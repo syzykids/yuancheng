@@ -35,6 +35,11 @@ jobs:
         shell: powershell
         run: |
           cd flutter
+          $pubspec = "pubspec.yaml"
+          $content = Get-Content $pubspec -Raw
+          $content = $content -replace 'file_picker:\s*\^5\.1\.0', 'file_picker: ^8.0.0'
+          Set-Content $pubspec $content -NoNewline
+          Write-Host "file_picker upgraded to ^8.0.0"
           Remove-Item "pubspec.lock" -Force -ErrorAction SilentlyContinue
           flutter clean
           flutter pub upgrade
