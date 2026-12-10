@@ -1,0 +1,50 @@
+// ============================================================
+// RustDesk 定制补丁：desktop_home_page.dart（Flutter 版）
+// ============================================================
+// 目标文件：flutter/lib/desktop/pages/desktop_home_page.dart
+// 功能：隐藏右侧控制面板、左下角安装按钮、顶部设置图标（纯被控模式）
+// 适用：Win10/Win11 64位 Flutter 内核
+// ============================================================
+
+// 在 desktop_home_page.dart 中，找到以下 UI 组件，用 Visibility(visible: false) 包裹：
+
+// 1. 隐藏右侧控制面板（RemoteInput / PeerTabPage）
+// 修改前：
+//   child: RemoteInput(...),
+// 修改后：
+child: Visibility(
+  visible: false,
+  maintainSize: false,
+  maintainAnimation: false,
+  maintainState: false,
+  child: RemoteInput(...),
+),
+
+// 2. 隐藏左下角「安装」按钮（Install）
+// 修改前：
+//   child: Install(...),
+// 修改后：
+child: Visibility(
+  visible: false,
+  maintainSize: false,
+  maintainAnimation: false,
+  maintainState: false,
+  child: Install(...),
+),
+
+// 3. 隐藏顶部「设置」图标（Settings）
+// 修改前：
+//   child: Settings(...),
+// 修改后：
+child: Visibility(
+  visible: false,
+  maintainSize: false,
+  maintainAnimation: false,
+  maintainState: false,
+  child: Settings(...),
+),
+
+// ============================================================
+// 效果：程序打开后仅显示本机 9 位数字 ID，底部显示绿灯「就绪」
+//       无右侧输入框、无安装按钮、无设置入口
+// ============================================================
