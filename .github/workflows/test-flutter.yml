@@ -31,6 +31,30 @@ jobs:
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
+      - name: Patch Flutter CMake generator to VS2022
+        shell: powershell
+        run: |
+          $flutterBin = (Get-Command flutter -ErrorAction SilentlyContinue).Source
+          if (-not $flutterBin) {
+              $flutterBin = "C:\hostedtoolcache\windows\flutter\stable-3.27.0-x64\flutter\bin\flutter.bat"
+          }
+          $flutterRoot = Split-Path (Split-Path $flutterBin -Parent) -Parent
+          Write-Host "Flutter root: $flutterRoot"
+          
+          # Find and replace VS 2019 with VS 2022 in Flutter SDK files
+          $files = Get-ChildItem $flutterRoot -Recurse -Include "*.ps1","*.cmd","*.sh","*.py" -ErrorAction SilentlyContinue
+          $count = 0
+          foreach ($file in $files) {
+              $c = Get-Content $file.FullName -Raw -ErrorAction SilentlyContinue
+              if ($c -and $c.Contains("Visual Studio 16 2019")) {
+                  $c = $c.Replace("Visual Studio 16 2019", "Visual Studio 17 2022")
+                  Set-Content $file.FullName $c -NoNewline
+                  $count++
+                  Write-Host "Patched: $($file.FullName)"
+              }
+          }
+          Write-Host "Total files patched: $count"
+
       - name: Build Flutter
         shell: powershell
         run: |
