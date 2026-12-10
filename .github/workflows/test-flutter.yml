@@ -26,7 +26,7 @@ jobs:
         with:
           flutter-version: '3.27.0'
           channel: stable
-          cache: true
+          cache: false
 
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
@@ -35,7 +35,9 @@ jobs:
         shell: powershell
         run: |
           cd flutter
+          # Remove lock file to force dependency re-resolution
+          Remove-Item "pubspec.lock" -Force -ErrorAction SilentlyContinue
           flutter clean
-          flutter pub get
+          flutter pub upgrade
           flutter build windows --release 2>&1
           Write-Host "=== exit code: $LASTEXITCODE ==="
