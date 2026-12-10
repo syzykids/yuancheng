@@ -48,5 +48,7 @@ jobs:
           Remove-Item "pubspec.lock" -Force -ErrorAction SilentlyContinue
           flutter clean
           flutter pub upgrade
+          flutter pub run build_runner build --delete-conflicting-outputs 2>&1
+          Write-Host "=== build_runner exit: $LASTEXITCODE ==="
           flutter build windows --release 2>&1
           Write-Host "=== exit code: $LASTEXITCODE ==="
