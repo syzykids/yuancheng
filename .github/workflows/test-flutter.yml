@@ -9,6 +9,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
+      - name: 安装 unzip（Flutter 解压依赖）
+        run: |
+          choco install unzip -y
+          refreshenv
+
       - name: 检出源码（含 submodule）
         uses: actions/checkout@v4
         with:
