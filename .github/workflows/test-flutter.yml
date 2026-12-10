@@ -1,4 +1,3 @@
-# Flutter build test workflow
 name: Test Flutter Build
 
 on:
@@ -35,9 +34,7 @@ jobs:
         shell: powershell
         run: |
           cd flutter
-          # Remove lock file to force dependency re-resolution
-          Remove-Item "pubspec.lock" -Force -ErrorAction SilentlyContinue
           flutter clean
-          flutter pub upgrade
+          flutter pub get
           flutter build windows --release 2>&1
           Write-Host "=== exit code: $LASTEXITCODE ==="
