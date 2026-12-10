@@ -9,57 +9,54 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
-      - name: 安装 unzip（Flutter 解压依赖）
+      - name: Install unzip
         run: |
           choco install unzip -y
           refreshenv
 
-      - name: 检出源码（含 submodule）
+      - name: Checkout source
         uses: actions/checkout@v4
         with:
           ref: master
           fetch-depth: 0
           submodules: recursive
 
-      - name: 安装 Flutter SDK
+      - name: Install Flutter SDK
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.27.0'
           channel: stable
           cache: true
 
-      - name: 设置 MSVC 环境
+      - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: 查看 CMake 版本和可用生成器
+      - name: Check CMake and VS
         shell: powershell
         run: |
-          Write-Host "=== cmake 版本 ==="
+          Write-Host "=== cmake version ==="
           cmake --version
           Write-Host ""
-          Write-Host "=== 可用生成器 ==="
+          Write-Host "=== available generators ==="
           cmake --help
           Write-Host ""
-          Write-Host "=== Visual Studio 安装路径 ==="
-          $vsPath = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\Setup\VS" -ErrorAction SilentlyContinue
-          if ($vsPath) { Write-Host "VS 路径: $($vsPath.Path)" }
+          Write-Host "=== VS install path ==="
           Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -ErrorAction SilentlyContinue
           Get-ChildItem "C:\Program Files (x86)\Microsoft Visual Studio" -ErrorAction SilentlyContinue
 
-      - name: 进入 Flutter 目录查看 CMakeLists.txt
+      - name: Check CMakeLists.txt
         shell: powershell
         run: |
-          Write-Host "=== Flutter CMakeLists.txt 前5行 ==="
+          Write-Host "=== Flutter CMakeLists.txt first 5 lines ==="
           Get-Content "flutter\windows\CMakeLists.txt" -TotalCount 5
           Write-Host ""
-          Write-Host "=== try 在 CMake 中强制 VS2022 ==="
-          # 尝试用环境变量覆盖
+          Write-Host "=== Setting FLUTTER_CMAKE_GENERATOR ==="
           $env:FLUTTER_CMAKE_GENERATOR = "Visual Studio 17 2022"
-          Write-Host "已设置 FLUTTER_CMAKE_GENERATOR"
+          Write-Host "Done"
 
-      - name: 编译 Flutter
+      - name: Build Flutter
         shell: powershell
         run: |
           cd flutter
           flutter build windows --release 2>&1
-          Write-Host "=== 退出码: $LASTEXITCODE ==="
+          Write-Host "=== exit code: $LASTEXITCODE ==="
