@@ -1,3 +1,4 @@
+# Flutter build test workflow
 name: Test Flutter Build
 
 on:
@@ -34,7 +35,8 @@ jobs:
         shell: powershell
         run: |
           cd flutter
+          Remove-Item "pubspec.lock" -Force -ErrorAction SilentlyContinue
           flutter clean
-          flutter pub get
+          flutter pub upgrade
           flutter build windows --release 2>&1
           Write-Host "=== exit code: $LASTEXITCODE ==="
