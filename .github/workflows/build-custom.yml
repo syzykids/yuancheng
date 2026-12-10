@@ -9,11 +9,6 @@ name: Build Custom RustDesk Client
 
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'RustDesk 版本 Tag (如 1.4.6)'
-        required: true
-        default: '1.4.6'
 
 jobs:
   # ============================================================
@@ -26,7 +21,6 @@ jobs:
       - name: 检出源码
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.version }}
           fetch-depth: 0
 
       - name: 安装 Rust 工具链（含 32位目标）
@@ -96,7 +90,6 @@ jobs:
       - name: 检出源码
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.version }}
           fetch-depth: 0
 
       - name: 安装 Rust 工具链
