@@ -27,6 +27,35 @@ def patch_file(path, subs):
             f.write(src)
 
 
+def patch_literal(path, subs):
+    """Exact literal replacements; fail loudly when a snippet is missing."""
+    import shutil
+    with open(path, encoding="utf-8") as f:
+        src = f.read()
+    orig = src
+    for old, new, label in subs:
+        if old not in src:
+            print(f"FAIL: literal not found in {path}: {label}")
+            sys.exit(1)
+        src = src.replace(old, new, 1)
+        print(f"OK: {path}: {label}")
+    if src != orig:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(src)
+
+
+def copy_asset(src_path, dst_path, label):
+    import shutil
+    if not os.path.isfile(src_path):
+        print(f"FAIL: asset missing: {src_path} ({label})")
+        sys.exit(1)
+    if not os.path.isdir(os.path.dirname(dst_path)):
+        print(f"FAIL: asset target dir missing: {dst_path} ({label})")
+        sys.exit(1)
+    shutil.copyfile(src_path, dst_path)
+    print(f"OK: {label}")
+
+
 def main():
     server = os.environ.get("RENDEZVOUS_SERVER", "").strip()
     key = os.environ.get("RS_PUB_KEY", "").strip()
@@ -62,6 +91,55 @@ def main():
         (r'if mode == "password" \{\s*ApproveMode::Password\s*\} else if mode == "click" \{\s*ApproveMode::Click\s*\} else \{\s*ApproveMode::Both\s*\}',
          'if mode == "password" {\n        ApproveMode::Password\n    } else {\n        ApproveMode::Click\n    }',
          "approve_mode() default locked to Click"),
+    ])
+
+    # ---- UI customizations (Alex, 2026-12-11) ----
+    # U2: tab-bar logo -> custom connection icon (loadIcon uses
+    #     assets/icon.png first, falls back to icon.svg).
+    copy_asset("patches/logo.png", "flutter/assets/icon.png",
+               "flutter tab-bar logo replaced with custom icon")
+
+    # U1a: hide the whole tab strip (Home/Settings tabs) in the main
+    #      window tab bar; window buttons and logo stay.
+    # U1b: settings page can never be opened (kills the tab at the source).
+    patch_literal("flutter/lib/desktop/widgets/tabbar_widget.dart", [
+        ("                    Expanded(\n                        child: Listener(\n                            // handle mouse wheel",
+         "                    Expanded(\n                        child: Offstage(\n                            offstage: true,\n                            child: Listener(\n                            // handle mouse wheel",
+         "tab strip hidden (open)"),
+        ("                              selectedBorderColor: selectedBorderColor,\n                            ))),\n                  ],",
+         "                              selectedBorderColor: selectedBorderColor,\n                            )))),\n                  ],",
+         "tab strip hidden (close)"),
+    ])
+    patch_literal("flutter/lib/desktop/pages/desktop_tab_page.dart", [
+        ("  static void onAddSetting(\n      {SettingsTabKey initialPage = SettingsTabKey.general}) {\n    try {",
+         "  static void onAddSetting(\n      {SettingsTabKey initialPage = SettingsTabKey.general}) {\n    // custom: settings page disabled entirely.\n    return;\n    try {",
+         "onAddSetting() disabled"),
+    ])
+
+    # U3: remove the "..." (more_vert) settings button next to the ID.
+    # U4: remove all install/update help cards (the red UAC/install block).
+    patch_literal("flutter/lib/desktop/pages/desktop_home_page.dart", [
+        ("buildPopupMenu(context)",
+         "const SizedBox.shrink()",
+         "home page more_vert settings button removed"),
+        ("  Widget buildHelpCards(String updateUrl) {",
+         "  Widget buildHelpCards(String updateUrl) {\n    // custom: no install/update help cards.\n    return const Offstage();",
+         "help/install cards removed"),
+    ])
+
+    # Sciter (Win7) equivalents in src/ui/index.tis:
+    # S4: the InstallMe prompt (install_tip + Install button) never shows.
+    # S3: the MyIdMenu button next to the ID is removed (its settings
+    #     entries were already hidden by is_disable_settings()).
+    # (Sciter home has no tab bar and no logo image: nothing to do for
+    #  U1/U2 there.)
+    patch_literal("src/ui/index.tis", [
+        ('{(!is_win || handler.is_installed() || disable_installation) ? "" : <InstallMe />}',
+         '{""}',
+         "sciter InstallMe prompt removed"),
+        ("{!outgoing_only && <div .your-desktop>\n                            <MyIdMenu />",
+         "{!outgoing_only && <div .your-desktop>",
+         "sciter MyIdMenu button removed"),
     ])
 
     print("All custom patches applied.")
