@@ -575,7 +575,9 @@ jobs:
 
         Copy-Item "stage/rustdesk-1.5.5-x86-sciter.exe" "stage/core_win7_x86.exe"
 
-        Copy-Item "nsis/launcher.ps1" "stage/launcher.ps1"
+        Copy-Item "nsis/launcher.nsi" "stage/launcher.nsi"
+
+        Copy-Item "nsis/portable.nsi" "stage/portable.nsi"
 
         Copy-Item "nsis/custom-client.nsi" "stage/custom-client.nsi"
 
@@ -593,7 +595,11 @@ jobs:
 
         New-Item -ItemType Directory -Force -Path dist | Out-Null
 
+        makensis launcher.nsi
+
         makensis custom-client.nsi
+
+        makensis portable.nsi
 
         Get-ChildItem dist'
     - name: Upload NSIS installer
