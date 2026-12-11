@@ -1,0 +1,49 @@
+name: Build NSIS Installer Only
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-nsis-installer:
+    name: NSIS smart installer (dual kernel)
+    runs-on: windows-2022
+    steps:
+      - name: Checkout NSIS scripts
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Download built kernels from the custom release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force -Path stage | Out-Null
+          gh release download custom-1.5.5 --pattern "rustdesk-1.5.5-x86_64.exe" --pattern "rustdesk-1.5.5-x86-sciter.exe" --dir stage
+          Copy-Item "stage/rustdesk-1.5.5-x86_64.exe" "stage/core_win10_x64.exe"
+          Copy-Item "stage/rustdesk-1.5.5-x86-sciter.exe" "stage/core_win7_x86.exe"
+          Copy-Item "nsis/launcher.ps1" "stage/launcher.ps1"
+          Copy-Item "nsis/custom-client.nsi" "stage/custom-client.nsi"
+          Copy-Item "res/icon.ico" "stage/rustdesk.ico"
+          Get-ChildItem stage | Select-Object Name, Length
+
+      - name: Install NSIS
+        shell: powershell
+        run: choco install nsis -y
+
+      - name: Build NSIS installer
+        shell: powershell
+        run: |
+          Set-Location stage
+          makensis custom-client.nsi
+          Get-ChildItem dist
+
+      - name: Upload NSIS installer
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: rustdesk-custom-installer
+          path: stage/dist/RustDeskCustom-Setup.exe
+          retention-days: 30
