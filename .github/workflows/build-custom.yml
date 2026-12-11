@@ -1,6 +1,8 @@
 name: Build Custom RustDesk Client
 on:
   workflow_dispatch: null
+permissions:
+  contents: write
 env:
   SCITER_RUST_VERSION: '1.75'
   RUST_VERSION: '1.75'
