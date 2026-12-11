@@ -68,15 +68,12 @@ Section "RustDesk 双内核" SecCore
   ; --- 创建桌面快捷方式 ---
   CreateShortcut "$DESKTOP\RustDesk.lnk" \
     "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" \
-    "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$KernelDir\launcher.ps1`"" \
-    "" 0 SW_SHOWNORMAL
-
+    "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$KernelDir\launcher.ps1`""
   ; --- 创建开始菜单快捷方式 ---
   CreateDirectory "$SMPROGRAMS\RustDeskCustom"
   CreateShortcut "$SMPROGRAMS\RustDeskCustom\RustDesk.lnk" \
     "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" \
-    "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$KernelDir\launcher.ps1`"" \
-    "" 0 SW_SHOWNORMAL
+    "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$KernelDir\launcher.ps1`""
   CreateShortcut "$SMPROGRAMS\RustDeskCustom\卸载.lnk" \
     "$INSTDIR\uninstall.exe"
 
