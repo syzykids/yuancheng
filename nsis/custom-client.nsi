@@ -1,4 +1,4 @@
-; ============================================================
+﻿; ============================================================
 ; NSIS 32位智能引导壳 — RustDesk 双内核安装包
 ; ============================================================
 ; 功能：打包 32位Sciter + 64位Flutter 双内核，生成智能引导安装包
@@ -22,13 +22,18 @@ InstallDirRegKey HKCU "Software\RustDeskCustom" "InstallDir"
 
 ; ---- MUI 界面 ----
 !define MUI_ABORTWARNING
-!define MUI_ICON "rustdesk.ico"
-!define MUI_UNICON "rustdesk.ico"
+!define MUI_ICON "app.ico"
+!define MUI_UNICON "app.ico"
+
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "安装完成后立即运行 RustDesk"
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
@@ -36,6 +41,10 @@ InstallDirRegKey HKCU "Software\RustDeskCustom" "InstallDir"
 
 ; ---- 变量 ----
 Var KernelDir
+
+Function LaunchApp
+  Exec '"$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -ExecutionPolicy Bypass -WindowStyle Hidden -File "$INSTDIR\kernels\launcher.ps1"'
+FunctionEnd
 
 ; ============================================================
 ; 安装段
@@ -59,6 +68,7 @@ Section "RustDesk 双内核" SecCore
 
   ; --- 释放智能引导脚本 ---
   File "launcher.ps1"
+  File "app.ico"
 
   ; --- 生成智能引导器（32位 exe，兼容 Win7）---
   ; 使用 NSIS 内置功能生成 launcher.exe
@@ -68,18 +78,20 @@ Section "RustDesk 双内核" SecCore
   ; --- 创建桌面快捷方式 ---
   CreateShortcut "$DESKTOP\RustDesk.lnk" \
     "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" \
-    "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$KernelDir\launcher.ps1`""
+    "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$KernelDir\launcher.ps1`"" \
+    "$KernelDir\app.ico" 0 SW_SHOWNORMAL
   ; --- 创建开始菜单快捷方式 ---
   CreateDirectory "$SMPROGRAMS\RustDeskCustom"
   CreateShortcut "$SMPROGRAMS\RustDeskCustom\RustDesk.lnk" \
     "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" \
-    "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$KernelDir\launcher.ps1`""
+    "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$KernelDir\launcher.ps1`"" \
+    "$KernelDir\app.ico" 0 SW_SHOWNORMAL
   CreateShortcut "$SMPROGRAMS\RustDeskCustom\卸载.lnk" \
     "$INSTDIR\uninstall.exe"
 
   ; --- 注册表记录安装信息 ---
   WriteRegStr HKCU "Software\RustDeskCustom" "InstallDir" "$INSTDIR"
-  WriteRegStr HKCU "Software\RustDeskCustom" "Version" "1.4.6-custom"
+  WriteRegStr HKCU "Software\RustDeskCustom" "Version" "1.5.5-custom"
 
 SectionEnd
 
@@ -90,6 +102,7 @@ Section "Uninstall"
   Delete "$INSTDIR\kernels\core_win7_x86.exe"
   Delete "$INSTDIR\kernels\core_win10_x64.exe"
   Delete "$INSTDIR\kernels\launcher.ps1"
+  Delete "$INSTDIR\kernels\app.ico"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR\kernels"
   RMDir "$INSTDIR"
