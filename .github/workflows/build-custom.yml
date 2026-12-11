@@ -579,7 +579,7 @@ jobs:
 
         Copy-Item "nsis/custom-client.nsi" "stage/custom-client.nsi"
 
-        Copy-Item "res/icon.ico" "stage/rustdesk.ico"
+        Copy-Item "nsis/app.ico" "stage/app.ico"
 
         Get-ChildItem stage | Select-Object Name, Length
 
