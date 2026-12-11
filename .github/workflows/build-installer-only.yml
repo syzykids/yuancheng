@@ -38,6 +38,7 @@ jobs:
         shell: powershell
         run: |
           Set-Location stage
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
           makensis custom-client.nsi
           Get-ChildItem dist
 
