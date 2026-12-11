@@ -73,11 +73,11 @@ jobs:
           cd flutter
           flutter_rust_bridge_codegen --rust-input ..\src\flutter_ffi.rs --dart-output ./lib/generated_bridge.dart --c-output ./macos/Runner/bridge_generated.h 2>&1
           Write-Host "=== frb exit: $LASTEXITCODE ==="
-          if (Test-Path "lib\generated_bridge.dart") {
-              Write-Host "generated_bridge.dart EXISTS"
-          } else {
-              Write-Host "generated_bridge.dart MISSING"
-          }
+
+      - name: Cargo build flutter
+        run: |
+          cargo build --locked --features flutter 2>&1
+          Write-Host "=== cargo build exit: $LASTEXITCODE ==="
 
       - name: Build Flutter Windows
         shell: powershell
