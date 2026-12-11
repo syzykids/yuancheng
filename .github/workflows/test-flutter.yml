@@ -8,6 +8,8 @@ jobs:
   test-flutter:
     runs-on: windows-latest
     timeout-minutes: 300
+    env:
+      VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
     steps:
       - name: Install unzip
         run: |
@@ -26,6 +28,19 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
+      - name: Setup vcpkg
+        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+
+      - name: Install vcpkg deps
+        shell: powershell
+        run: |
+          $env:VCPKG_DEFAULT_HOST_TRIPLET = "x64-windows-static"
+          & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows-static --x-install-root="$env:VCPKG_ROOT\installed"
+          Write-Host "=== vcpkg install exit: $LASTEXITCODE ==="
+
       - name: Install Flutter SDK
         uses: subosito/flutter-action@v2
         with:
@@ -35,12 +50,6 @@ jobs:
 
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
-
-      - name: Install vcpkg deps
-        shell: cmd
-        run: |
-          call "%VCPKG_ROOT%\vcpkg.exe" install libvpx:x64-windows-static libyuv:x64-windows-static opus:x64-windows-static aom:x64-windows-static
-          echo "=== vcpkg install exit: %errorlevel% ==="
 
       - name: Fix file_picker version
         shell: powershell
@@ -82,7 +91,7 @@ jobs:
 
       - name: Cargo build flutter
         run: |
-          cargo build --locked --features flutter 2>&1
+          cargo build --locked --features flutter --lib --release 2>&1
           Write-Host "=== cargo build exit: $LASTEXITCODE ==="
 
       - name: Build Flutter Windows
