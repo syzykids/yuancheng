@@ -45,7 +45,6 @@ Section "RustDesk 双内核" SecCore
 
   ; 创建安装目录
   SetOutPath "$INSTDIR"
-  Var /GLOBAL KernelDir
   StrCpy $KernelDir "$INSTDIR\kernels"
 
   ; 创建内核子目录
