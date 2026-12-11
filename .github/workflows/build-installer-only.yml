@@ -27,8 +27,16 @@ jobs:
           Copy-Item "stage/rustdesk-1.5.5-x86-sciter.exe" "stage/core_win7_x86.exe"
           Copy-Item "nsis/launcher.ps1" "stage/launcher.ps1"
           Copy-Item "nsis/custom-client.nsi" "stage/custom-client.nsi"
-          Copy-Item "res/icon.ico" "stage/rustdesk.ico"
+          Copy-Item "nsis/app.ico" "stage/app.ico"
           Get-ChildItem stage | Select-Object Name, Length
+
+      - name: Set new icon on kernel exes
+        shell: powershell
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile rcedit.exe
+          .\rcedit.exe "stage/core_win10_x64.exe" --set-icon "stage/app.ico"
+          .\rcedit.exe "stage/core_win7_x86.exe" --set-icon "stage/app.ico"
+          Write-Host "kernel icons replaced"
 
       - name: Install NSIS
         shell: powershell
