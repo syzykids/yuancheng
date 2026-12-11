@@ -27,6 +27,7 @@ jobs:
           Copy-Item "stage/rustdesk-1.5.5-x86-sciter.exe" "stage/core_win7_x86.exe"
           Copy-Item "nsis/launcher.ps1" "stage/launcher.ps1"
           Copy-Item "nsis/custom-client.nsi" "stage/custom-client.nsi"
+          Copy-Item "nsis/portable.nsi" "stage/portable.nsi"
           Copy-Item "nsis/app.ico" "stage/app.ico"
           Get-ChildItem stage | Select-Object Name, Length
 
@@ -48,7 +49,15 @@ jobs:
           Set-Location stage
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           makensis custom-client.nsi
+          makensis portable.nsi
           Get-ChildItem dist
+
+      - name: Upload portable version
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: rustdesk-custom-portable
+          path: stage/dist/RustDeskCustom-Portable.exe
+          retention-days: 30
 
       - name: Upload NSIS installer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
