@@ -28,6 +28,7 @@ jobs:
           Copy-Item "nsis/launcher.ps1" "stage/launcher.ps1"
           Copy-Item "nsis/custom-client.nsi" "stage/custom-client.nsi"
           Copy-Item "nsis/portable.nsi" "stage/portable.nsi"
+          Copy-Item "nsis/launcher.nsi" "stage/launcher.nsi"
           Copy-Item "nsis/app.ico" "stage/app.ico"
           Get-ChildItem stage | Select-Object Name, Length
 
@@ -48,6 +49,7 @@ jobs:
         run: |
           Set-Location stage
           New-Item -ItemType Directory -Force -Path dist | Out-Null
+          makensis launcher.nsi
           makensis custom-client.nsi
           makensis portable.nsi
           Get-ChildItem dist
