@@ -37,9 +37,10 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Install vcpkg deps
+        shell: cmd
         run: |
-          vcpkg install libvpx:x64-windows-static libyuv:x64-windows-static opus:x64-windows-static aom:x64-windows-static
-          Write-Host "=== vcpkg install exit: $LASTEXITCODE ==="
+          call "%VCPKG_ROOT%\vcpkg.exe" install libvpx:x64-windows-static libyuv:x64-windows-static opus:x64-windows-static aom:x64-windows-static
+          echo "=== vcpkg install exit: %errorlevel% ==="
 
       - name: Fix file_picker version
         shell: powershell
