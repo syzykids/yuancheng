@@ -43,7 +43,7 @@ InstallDirRegKey HKCU "Software\RustDeskCustom" "InstallDir"
 Var KernelDir
 
 Function LaunchApp
-  Exec '"$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -ExecutionPolicy Bypass -WindowStyle Hidden -File "$INSTDIR\kernels\launcher.ps1"'
+  Exec '"$INSTDIR\kernels\launcher.exe"' 
 FunctionEnd
 
 ; ============================================================
@@ -67,7 +67,7 @@ Section "RustDesk 双内核" SecCore
   File "core_win10_x64.exe"
 
   ; --- 释放智能引导脚本 ---
-  File "launcher.ps1"
+  File "launcher.exe"
   File "app.ico"
 
   ; --- 生成智能引导器（32位 exe，兼容 Win7）---
@@ -76,16 +76,10 @@ Section "RustDesk 双内核" SecCore
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   ; --- 创建桌面快捷方式 ---
-  CreateShortcut "$DESKTOP\RustDesk.lnk" \
-    "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" \
-    "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$KernelDir\launcher.ps1`"" \
-    "$KernelDir\app.ico" 0 SW_SHOWNORMAL
+  CreateShortcut "$DESKTOP\RustDesk.lnk" "$KernelDir\launcher.exe"
   ; --- 创建开始菜单快捷方式 ---
   CreateDirectory "$SMPROGRAMS\RustDeskCustom"
-  CreateShortcut "$SMPROGRAMS\RustDeskCustom\RustDesk.lnk" \
-    "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" \
-    "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$KernelDir\launcher.ps1`"" \
-    "$KernelDir\app.ico" 0 SW_SHOWNORMAL
+  CreateShortcut "$SMPROGRAMS\RustDeskCustom\RustDesk.lnk" "$KernelDir\launcher.exe"
   CreateShortcut "$SMPROGRAMS\RustDeskCustom\卸载.lnk" \
     "$INSTDIR\uninstall.exe"
 
@@ -101,7 +95,7 @@ SectionEnd
 Section "Uninstall"
   Delete "$INSTDIR\kernels\core_win7_x86.exe"
   Delete "$INSTDIR\kernels\core_win10_x64.exe"
-  Delete "$INSTDIR\kernels\launcher.ps1"
+  Delete "$INSTDIR\kernels\launcher.exe"
   Delete "$INSTDIR\kernels\app.ico"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR\kernels"
