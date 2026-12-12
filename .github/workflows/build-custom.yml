@@ -131,6 +131,19 @@ jobs:
       uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0
       with:
         version: ${{ env.LLVM_VERSION }}
+    - name: Provide unzip shim (runner image dropped unzip)
+      shell: powershell
+      run: |
+        New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\shims" | Out-Null
+        $shim = @'
+        #!/bin/bash
+        python3 -c "import sys,zipfile; a=sys.argv[1:]; d=a[a.index('-d')+1] if '-d' in a else '.'; z=[x for x in a if not x.startswith('-') and x!=d][0]; zipfile.ZipFile(z).extractall(d)" "$@"
+        '@
+        Set-Content -Path "$env:RUNNER_TEMP\shims\unzip" -Value $shim -Encoding ascii
+        "$env:RUNNER_TEMP\shims" | Out-File -FilePath $env:GITHUB_PATH -Append
+        $env:Path = "$env:RUNNER_TEMP\shims;$env:Path"
+        & "C:\Program Files\Git\bin\bash.exe" -c 'command -v unzip && cd "$RUNNER_TEMP" && python3 -m zipfile -c shim-test.zip shims && unzip -q shim-test.zip -d shim-test-out && ls shim-test-out'
+        if ($LASTEXITCODE -ne 0) { throw 'unzip shim self-test failed' }
     - name: Install flutter
       id: flutter
       uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225
