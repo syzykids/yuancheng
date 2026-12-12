@@ -162,6 +162,24 @@ def main():
          "sciter MyIdMenu button removed"),
     ])
 
+    # U6: rename app to TeleDesk (Alex, 2026-12-12). APP_NAME drives
+    #     window title, tray tooltip, config dir, service name and IPC.
+    patch_literal("libs/hbb_common/src/config.rs", [
+        ('RwLock::new("RustDesk".to_owned())',
+         'RwLock::new("TeleDesk".to_owned())',
+         "APP_NAME renamed to TeleDesk"),
+    ])
+    patch_literal("build.rs", [
+        ('res.set_icon("res/icon.ico")',
+         'res.set_icon("res/icon.ico")\n            .set("ProductName", "TeleDesk")\n            .set("FileDescription", "TeleDesk")',
+         "version info ProductName/FileDescription set to TeleDesk"),
+    ])
+    patch_literal("libs/portable/build.rs", [
+        ('res.set_icon("../../res/icon.ico")',
+         'res.set_icon("../../res/icon.ico")\n        .set("ProductName", "TeleDesk")\n        .set("FileDescription", "TeleDesk")',
+         "portable template version info set to TeleDesk"),
+    ])
+
     print("All custom patches applied.")
 
 
