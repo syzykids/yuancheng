@@ -330,7 +330,7 @@ jobs:
 
         mv $msi.FullName ../../SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
 
-        sha256sum ../../SignOutput/TeleDesk*.msi
+        sha256sum ../../SignOutput/rustdesk-*.msi
 
         '
     - name: Build pre-built MSI template
