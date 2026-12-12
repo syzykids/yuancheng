@@ -14,8 +14,8 @@ OutFile "launcher.exe"
 Section
   ${If} ${RunningX64}
   ${AndIf} ${AtLeastWin10}
-    Exec '"$EXEDIR\core_win10_x64.exe"'
+    Exec '"$EXEDIR\TeleDeskWin10x64.exe"'
   ${Else}
-    Exec '"$EXEDIR\core_win7_x86.exe"'
+    Exec '"$EXEDIR\TeleDeskWin7x86.exe"'
   ${EndIf}
 SectionEnd
