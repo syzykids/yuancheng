@@ -213,6 +213,22 @@ def main():
         _f.write(_new_ui_rs)
     print("OK: src/ui.rs: Sciter window icon replaced with orange icon (2 places)")
 
+    # U9: status tip "setup your own server" shows because
+    #     using_public_server() checks the custom-rendezvous-server
+    #     option, which is empty (we lock RENDEZVOUS_SERVERS instead).
+    #     Also force incoming-only window height to 390 instead of the
+    #     remembered full-UI height that leaves a blank middle.
+    patch_literal("src/common.rs", [
+        ('pub fn using_public_server() -> bool {\n    crate::get_custom_rendezvous_server(get_option("custom-rendezvous-server")).is_empty()\n}',
+         'pub fn using_public_server() -> bool {\n    false // TeleDesk: always custom server\n}',
+         "using_public_server always false"),
+    ])
+    patch_literal("src/ui/index.tis", [
+        ('view.move(r[0], r[1], incoming_only ? scaleIt(incoming_only_width) : r[2], r[3]);',
+         'view.move(r[0], r[1], incoming_only ? scaleIt(incoming_only_width) : r[2], incoming_only ? scaleIt(390) : r[3]);',
+         "incoming-only window height fixed to 390"),
+    ])
+
     print("All custom patches applied.")
 
 
