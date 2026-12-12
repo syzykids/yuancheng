@@ -143,7 +143,11 @@ jobs:
       run: "$flutterRoot = \"${{ steps.flutter.outputs['CACHE-PATH'] }}\"\nWrite-Host \"PROCESSOR_ARCHITECTURE=$env:PROCESSOR_ARCHITECTURE\"\nWrite-Host \"Flutter root: $flutterRoot\"\nRemove-Item -Force \"$flutterRoot\\bin\\cache\\engine-dart-sdk.stamp\" -ErrorAction SilentlyContinue\n& \"$flutterRoot\\bin\\internal\\update_dart_sdk.ps1\"\n# Confirm the Dart we ended up with is arm64 (\"on windows_arm64\"); fail loudly if not.\n$dartVer = & \"$flutterRoot\\bin\\dart.bat\" --version 2>&1 | Out-String\nWrite-Host $dartVer\nif ($dartVer -notmatch \"windows_arm64\") {\n  Write-Error \"Expected an arm64 Dart SDK but got: $dartVer\"\n  exit 1\n}\n& \"$flutterRoot\\bin\\flutter.bat\" precache --windows\n# Fail fast if precache pulled the wrong-arch Windows engine: an arm64 Dart should\n# fetch windows-arm64 engine artifacts. Bailing here saves the ~25min Rust build.\n$engineDir = \"$flutterRoot\\bin\\cache\\artifacts\\engine\"\nWrite-Host \"Engine artifacts present:\"\nGet-ChildItem $engineDir -Directory | Select-Object -ExpandProperty Name | Write-Host\nif (-not (Test-Path \"$engineDir\\windows-arm64-release\")) {\n  Write-Error \"Expected windows-arm64-release engine artifacts but they are missing (wrong-arch SDK).\"\n  exit 1\n}\n"
     - name: Replace engine with rustdesk custom flutter engine
       if: ${{ matrix.job.arch == 'x86_64' }}
-      run: 'flutter doctor -v
+      run: '$env:Path = "$env:FLUTTER_ROOT\bin;$env:Path"
+
+        "$env:FLUTTER_ROOT\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+        flutter doctor -v
 
         flutter precache --windows
 
@@ -447,7 +451,7 @@ jobs:
 
         echo "629b51e9944762bae73948171c65d09a79595cf4c771a82ebc003fbba5b24f51  usbmmidd_v2.zip" | sha256sum -c -
 
-        unzip usbmmidd_v2.zip
+        python3 -c "import zipfile; zipfile.ZipFile(''usbmmidd_v2.zip'').extractall()"
 
         # Do not remove x64 files, because the user may run the 32bit version on a 64bit system.
 
