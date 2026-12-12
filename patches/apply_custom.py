@@ -180,6 +180,19 @@ def main():
          "portable template version info set to TeleDesk"),
     ])
 
+    # U7: hide "Powered by RustDesk" line and scrub remaining visible
+    #     RustDesk text (Alex, 2026-12-12). Translated strings already
+    #     auto-replace RustDesk with the app name in src/lang.rs, except
+    #     powered_by_me which is deliberately excluded upstream.
+    patch_literal("flutter/lib/common.dart", [
+        ('if (bind.mainGetBuildinOption(key: "hide-powered-by-me") == \'Y\') {',
+         'if (true) { // TeleDesk: always hide powered-by line',
+         "powered-by line always hidden"),
+        ('return platformFFI.translate(name, localeName);',
+         "return platformFFI.translate(name, localeName).replaceAll('RustDesk', 'TeleDesk');",
+         "visible RustDesk text scrubbed in Dart translate"),
+    ])
+
     print("All custom patches applied.")
 
 
