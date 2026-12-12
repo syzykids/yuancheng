@@ -225,8 +225,8 @@ def main():
     ])
     patch_literal("src/ui/index.tis", [
         ('view.move(r[0], r[1], incoming_only ? scaleIt(incoming_only_width) : r[2], r[3]);',
-         'view.move(r[0], r[1], incoming_only ? scaleIt(incoming_only_width) : r[2], incoming_only ? scaleIt(390) : r[3]);',
-         "incoming-only window height fixed to 390"),
+         'view.move(r[0], r[1], incoming_only ? scaleIt(incoming_only_width) : r[2], incoming_only ? scaleIt(350) : r[3]);',
+         "incoming-only window height fixed to 350"),
     ])
 
     # U10: restyle Sciter home to the clean sketch Alex approved
@@ -266,6 +266,30 @@ def main():
     letter-spacing: 2px;
 }""",
          "Sciter home: big bold ID/password"),
+    ])
+
+    # U11: S3 removed the MyIdMenu component, but checkConnectStatus
+    #      still calls myIdMenu.update() when connect_status changes.
+    #      myIdMenu is then undefined, the exception aborts the 1s
+    #      timer before it re-arms and before key_confirmed updates,
+    #      so the ID stays on "Generating ..." forever (Alex,
+    #      2026-12-12). Guard every myIdMenu.update() call. Also widen
+    #      the incoming-only window 180 -> 260 to match the sketch
+    #      proportions (height 350 set in U9 above).
+    with open("src/ui/index.tis", encoding="utf-8") as _f:
+        _tis = _f.read()
+    _new_tis, _n = re.subn(r"myIdMenu\.update\(\);",
+                           "if (myIdMenu) myIdMenu.update();", _tis)
+    if _n < 1:
+        print("FAIL: src/ui/index.tis: no myIdMenu.update() found")
+        sys.exit(1)
+    with open("src/ui/index.tis", "w", encoding="utf-8") as _f:
+        _f.write(_new_tis)
+    print("OK: src/ui/index.tis: guarded %d myIdMenu.update() calls" % _n)
+    patch_literal("src/ui/index.tis", [
+        ("const incoming_only_width = 180;",
+         "const incoming_only_width = 260;",
+         "incoming-only window width 180 -> 260"),
     ])
 
     print("All custom patches applied.")
