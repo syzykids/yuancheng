@@ -229,6 +229,45 @@ def main():
          "incoming-only window height fixed to 390"),
     ])
 
+    # U10: restyle Sciter home to the clean sketch Alex approved
+    #      (2026-12-12): orange logo, small ID label, big bold ID and
+    #      password, no "Your Desktop" title or desk tip, no accent bar.
+    patch_literal("src/ui/index.tis", [
+        ("""<div .title style="flow:horizontal; position:relative; height:1.6em; line-height:1.6em">
+                            <span>{translate('Your Desktop')}</span>
+                            {outgoing_only ? <span .link #open-settings style="position:absolute; right:0; bottom:0; transform:scale(0.6); transform-origin:right bottom; opacity:0.85">{svg_menu}</span> : ""}
+                        </div>
+                        <div .lighter-text>{outgoing_only ? translate('outgoing_only_desk_tip') : translate('desk_tip')}</div>""",
+         """<div style="margin-bottom:14px"><img src={handler.get_icon()} style="width:44px;height:44px" /></div>
+                        <div .lighter-text>ID</div>""",
+         "Sciter home: logo + ID label instead of title/tip"),
+    ])
+    patch_literal("src/ui/index.css", [
+        (""".your-desktop {
+    border-spacing: 0.5em;
+    border-left: color(accent) solid 2px;
+    padding-left: 0.5em;
+}""",
+         """.your-desktop {
+    border-spacing: 0.5em;
+}""",
+         "Sciter home: remove accent bar"),
+        (""".your-desktop input[type=text] {
+    padding: 0;
+    border: none;
+    height: 1.5em;
+}""",
+         """.your-desktop input[type=text] {
+    padding: 0;
+    border: none;
+    height: 1.5em;
+    font-size: 1.5em;
+    font-weight: bold;
+    letter-spacing: 2px;
+}""",
+         "Sciter home: big bold ID/password"),
+    ])
+
     print("All custom patches applied.")
 
 
