@@ -330,7 +330,7 @@ jobs:
 
         mv $msi.FullName ../../SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
 
-        sha256sum ../../SignOutput/rustdesk-*.msi
+        sha256sum ../../SignOutput/TeleDesk*.msi
 
         '
     - name: Build pre-built MSI template
@@ -362,15 +362,22 @@ jobs:
         name: windows-flutter-${{ matrix.job.arch }}-msi
         path: ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
         if-no-files-found: error
+    - name: Rename release files to TeleDesk
+      shell: bash
+      run: 'cd SignOutput
+
+        for f in rustdesk-*; do n="TeleDesk$(echo "$f" | sed ''s/^rustdesk-//; s/-//g'')"; mv "$f" "$n"; echo "$f -> $n"; done
+
+        ls'
     - name: Publish Release
       uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844
       if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA != 'true'
       with:
         prerelease: true
         tag_name: ${{ env.TAG_NAME }}
-        files: './SignOutput/rustdesk-*.msi
+        files: './SignOutput/TeleDesk*.msi
 
-          ./SignOutput/rustdesk-*.exe
+          ./SignOutput/TeleDesk*.exe
 
           '
   build-for-windows-sciter:
@@ -558,13 +565,20 @@ jobs:
         name: windows-sciter-x86-exe
         path: ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}-sciter.exe
         if-no-files-found: error
+    - name: Rename release files to TeleDesk
+      shell: bash
+      run: 'cd SignOutput
+
+        for f in rustdesk-*; do n="TeleDesk$(echo "$f" | sed ''s/^rustdesk-//; s/-//g'')"; mv "$f" "$n"; echo "$f -> $n"; done
+
+        ls'
     - name: Publish Release
       uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844
       if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA != 'true'
       with:
         prerelease: true
         tag_name: ${{ env.TAG_NAME }}
-        files: './SignOutput/rustdesk-*.exe
+        files: './SignOutput/TeleDesk*.exe
 
           '
   build-nsis-installer:
@@ -586,11 +600,11 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: 'New-Item -ItemType Directory -Force -Path stage | Out-Null
 
-        gh release download custom-1.5.5 --pattern "rustdesk-1.5.5-x86_64.exe" --pattern "rustdesk-1.5.5-x86-sciter.exe" --dir stage
+        gh release download custom-1.5.5 --pattern "TeleDesk1.5.5x86_64.exe" --pattern "TeleDesk1.5.5x86sciter.exe" --dir stage
 
-        Copy-Item "stage/rustdesk-1.5.5-x86_64.exe" "stage/core_win10_x64.exe"
+        Copy-Item "stage/TeleDesk1.5.5x86_64.exe" "stage/TeleDeskWin10x64.exe"
 
-        Copy-Item "stage/rustdesk-1.5.5-x86-sciter.exe" "stage/core_win7_x86.exe"
+        Copy-Item "stage/TeleDesk1.5.5x86sciter.exe" "stage/TeleDeskWin7x86.exe"
 
         Copy-Item "nsis/launcher.nsi" "stage/launcher.nsi"
 
@@ -622,6 +636,6 @@ jobs:
     - name: Upload NSIS installer
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
-        name: rustdesk-custom-installer
-        path: stage/dist/RustDeskCustom-Setup.exe
+        name: teledesk-installer
+        path: stage/dist/TeleDeskSetup.exe
         retention-days: 30
