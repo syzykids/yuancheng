@@ -1,5 +1,5 @@
 ﻿; ============================================================
-; NSIS 32位智能引导壳 — RustDesk 双内核安装包
+; NSIS 32位智能引导壳 — TeleDesk 双内核安装包
 ; ============================================================
 ; 功能：打包 32位Sciter + 64位Flutter 双内核，生成智能引导安装包
 ; 引导逻辑：检测系统版本与位数，自动选择对应内核运行
@@ -8,11 +8,11 @@
 
 ; ---- 基本配置 ----
 Unicode True
-InstallDir "$LOCALAPPDATA\RustDeskCustom"
+InstallDir "$LOCALAPPDATA\TeleDesk"
 RequestExecutionLevel user
-OutFile "dist\RustDeskCustom-Setup.exe"
-Name "RustDesk 定制客户端"
-InstallDirRegKey HKCU "Software\RustDeskCustom" "InstallDir"
+OutFile "dist\TeleDeskSetup.exe"
+Name "TeleDesk 定制客户端"
+InstallDirRegKey HKCU "Software\TeleDesk" "InstallDir"
 
 ; ---- 包含文件 ----
 !include "MUI2.nsh"
@@ -26,7 +26,7 @@ InstallDirRegKey HKCU "Software\RustDeskCustom" "InstallDir"
 !define MUI_UNICON "app.ico"
 
 !define MUI_FINISHPAGE_RUN
-!define MUI_FINISHPAGE_RUN_TEXT "安装完成后立即运行 RustDesk"
+!define MUI_FINISHPAGE_RUN_TEXT "安装完成后立即运行 TeleDesk"
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
 
 !insertmacro MUI_PAGE_WELCOME
@@ -49,7 +49,7 @@ FunctionEnd
 ; ============================================================
 ; 安装段
 ; ============================================================
-Section "RustDesk 双内核" SecCore
+Section "TeleDesk 双内核" SecCore
   SectionIn RO
 
   ; 创建安装目录
@@ -61,10 +61,10 @@ Section "RustDesk 双内核" SecCore
 
   ; --- 释放 32位 Sciter 内核（Win7/Win8/32位系统）---
   SetOutPath "$KernelDir"
-  File "core_win7_x86.exe"
+  File "TeleDeskWin7x86.exe"
 
   ; --- 释放 64位 Flutter 内核（Win10/Win11 64位系统）---
-  File "core_win10_x64.exe"
+  File "TeleDeskWin10x64.exe"
 
   ; --- 释放智能引导脚本 ---
   File "launcher.exe"
@@ -76,16 +76,16 @@ Section "RustDesk 双内核" SecCore
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   ; --- 创建桌面快捷方式 ---
-  CreateShortcut "$DESKTOP\RustDesk.lnk" "$KernelDir\launcher.exe"
+  CreateShortcut "$DESKTOP\TeleDesk.lnk" "$KernelDir\launcher.exe"
   ; --- 创建开始菜单快捷方式 ---
-  CreateDirectory "$SMPROGRAMS\RustDeskCustom"
-  CreateShortcut "$SMPROGRAMS\RustDeskCustom\RustDesk.lnk" "$KernelDir\launcher.exe"
-  CreateShortcut "$SMPROGRAMS\RustDeskCustom\卸载.lnk" \
+  CreateDirectory "$SMPROGRAMS\TeleDesk"
+  CreateShortcut "$SMPROGRAMS\TeleDesk\TeleDesk.lnk" "$KernelDir\launcher.exe"
+  CreateShortcut "$SMPROGRAMS\TeleDesk\卸载.lnk" \
     "$INSTDIR\uninstall.exe"
 
   ; --- 注册表记录安装信息 ---
-  WriteRegStr HKCU "Software\RustDeskCustom" "InstallDir" "$INSTDIR"
-  WriteRegStr HKCU "Software\RustDeskCustom" "Version" "1.5.5-custom"
+  WriteRegStr HKCU "Software\TeleDesk" "InstallDir" "$INSTDIR"
+  WriteRegStr HKCU "Software\TeleDesk" "Version" "1.5.5-custom"
 
 SectionEnd
 
@@ -93,18 +93,18 @@ SectionEnd
 ; 卸载段
 ; ============================================================
 Section "Uninstall"
-  Delete "$INSTDIR\kernels\core_win7_x86.exe"
-  Delete "$INSTDIR\kernels\core_win10_x64.exe"
+  Delete "$INSTDIR\kernels\TeleDeskWin7x86.exe"
+  Delete "$INSTDIR\kernels\TeleDeskWin10x64.exe"
   Delete "$INSTDIR\kernels\launcher.exe"
   Delete "$INSTDIR\kernels\app.ico"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR\kernels"
   RMDir "$INSTDIR"
 
-  Delete "$DESKTOP\RustDesk.lnk"
-  Delete "$SMPROGRAMS\RustDeskCustom\RustDesk.lnk"
-  Delete "$SMPROGRAMS\RustDeskCustom\卸载.lnk"
-  RMDir "$SMPROGRAMS\RustDeskCustom"
+  Delete "$DESKTOP\TeleDesk.lnk"
+  Delete "$SMPROGRAMS\TeleDesk\TeleDesk.lnk"
+  Delete "$SMPROGRAMS\TeleDesk\卸载.lnk"
+  RMDir "$SMPROGRAMS\TeleDesk"
 
-  DeleteRegKey HKCU "Software\RustDeskCustom"
+  DeleteRegKey HKCU "Software\TeleDesk"
 SectionEnd
