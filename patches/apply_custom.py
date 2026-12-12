@@ -99,6 +99,26 @@ def main():
     copy_asset("patches/logo.png", "flutter/assets/icon.png",
                "flutter tab-bar logo replaced with custom icon")
 
+    # U5: source-level icon replacement (Alex, 2026-12-12). The taskbar/
+    #     preview icon comes from the INNER flutter runner exe
+    #     (flutter/windows/runner/resources/app_icon.ico, IDI_APP_ICON),
+    #     not the outer portable template exe that rcedit patches; the
+    #     runner also prefers data/flutter_assets/assets/icon.ico at
+    #     runtime when present. res/icon.ico feeds the portable template
+    #     and the sciter/cargo exe; res/tray-icon.ico is the tray
+    #     fallback compiled into the binary.
+    for dst, label in [
+        ("flutter/assets/icon.ico",
+         "runtime window icon asset added (flutter/assets/icon.ico)"),
+        ("flutter/windows/runner/resources/app_icon.ico",
+         "inner runner icon replaced (app_icon.ico)"),
+        ("res/icon.ico",
+         "portable template / sciter icon source replaced (res/icon.ico)"),
+        ("res/tray-icon.ico",
+         "tray fallback icon replaced (res/tray-icon.ico)"),
+    ]:
+        copy_asset("nsis/app.ico", dst, label)
+
     # U1a: hide the whole tab strip (Home/Settings tabs) in the main
     #      window tab bar; window buttons and logo stay.
     # U1b: settings page can never be opened (kills the tab at the source).
