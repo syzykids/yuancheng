@@ -1,11 +1,16 @@
-# RustDesk 定制被控端 — 构建与升级手册
+# TeleDesk 定制被控端 — 构建与升级手册
 
 本仓库是 rustdesk/rustdesk 的 fork，定制目标：**纯被控端**，连接自建服务器
 `zykcloud.synology.me`，被控端点击「接受」即可连接（不输密码、无白名单），
 界面精简到只显示本机 ID 和就绪状态。双内核整合在一个包里：
 Win7/Win8/32 位走 32 位 Sciter 内核，Win10/Win11 64 位走 64 位 Flutter 内核。
-交付物为整合安装包 `RustDeskCustom-Setup.exe` 和单文件免安装版
-`RustDeskCustom-Portable.exe`，发布在 Release `custom-<版本>`。
+交付物为整合安装包 `TeleDeskSetup.exe` 和单文件免安装版
+`TeleDeskPortable.exe`，发布在 Release `custom-<版本>`。
+
+2026-12-12 起产品改名 **TeleDesk**（无连字符），三层全改：Release 文件名/快捷方式/注册表、
+显示名（窗口标题/任务栏预览/托盘）、内部标识（APP_NAME/配置目录/服务名/IPC，补丁 U6 在
+`patches/apply_custom.py`）。已部署机器装新版后 ID 会变、配置重置，旧配置留在
+`%APPDATA%\RustDesk` 不再使用。包内内核名为 `TeleDeskWin10x64.exe` / `TeleDeskWin7x86.exe`。
 
 ## 定制内容都在哪
 
@@ -17,7 +22,7 @@ Win7/Win8/32 位走 32 位 Sciter 内核，Win10/Win11 64 位走 64 位 Flutter 
 | `patches/logo.png` | 界面 Logo（512×512），构建时复制为 `flutter/assets/icon.png` |
 | `nsis/app.ico` | 软件图标（多尺寸 16/24/32/48/64/128/256，32 位 RGBA 透明），图标的唯一源头 |
 | `nsis/custom-client.nsi` | 整合安装包脚本 |
-| `nsis/portable.nsi` | 免安装版脚本（首次释放 RustDeskData 文件夹，之后直接启动） |
+| `nsis/portable.nsi` | 免安装版脚本（首次释放 TeleDeskData 文件夹，之后直接启动） |
 | `nsis/launcher.nsi` | 引导程序：按系统选内核（64 位且 ≥Win10 用 Flutter，否则 Sciter） |
 
 补丁清单（apply_custom.py 内）：
@@ -54,7 +59,7 @@ U5 补丁把 `nsis/app.ico` 复制到 `flutter/assets/icon.ico`、
    注意不要覆盖本仓库新增文件（workflows、patches/、nsis/、本手册）。
 2. **改版本号**（以 1.5.5 → 新版本为例，逐处改）：
    - `.github/workflows/build-custom.yml`：`TAG_NAME: custom-1.5.5`、`VERSION: 1.5.5`，
-     以及 NSIS job 里下载内核的文件名 `rustdesk-1.5.5-x86_64.exe` / `rustdesk-1.5.5-x86-sciter.exe`
+     以及 NSIS job 里下载内核的文件名 `TeleDesk1.5.5x86_64.exe` / `TeleDesk1.5.5x86sciter.exe`
    - `.github/workflows/build-installer-only.yml`：同样的下载 tag 与文件名
    - `nsis/custom-client.nsi`：注册表 Version 字符串 `1.5.5-custom`
    - 如上游提高了 Flutter 版本要求，同步改 `FLUTTER_VERSION`（当前 3.24.5）
@@ -65,14 +70,14 @@ U5 补丁把 `nsis/app.ico` 复制到 `flutter/assets/icon.ico`、
    约 50 分钟。补丁若因上游改代码对不上，会在 Apply custom patches 步骤明确失败，
    按报错改 apply_custom.py 的锚点，不要绕过。
 5. **重新打包**：双内核发布到新 Release 后，触发 Build NSIS Installer Only，
-   下载两个 artifact，把 `RustDeskCustom-Setup.exe`、`RustDeskCustom-Portable.exe`
+   下载两个 artifact，把 `TeleDeskSetup.exe`、`TeleDeskPortable.exe`
    上传到 Release（替换同名旧文件），直链验 HTTP 200 且大小与 asset 一致。
    注意直链可能短暂命中 CDN 旧缓存，大小对不上先等几分钟复查。
 6. **验收清单**（Windows 实机）：安装包/免安装版图标、桌面快捷方式图标、
    任务栏与预览图标、托盘图标均为自定义图标；界面只显示 ID 与就绪状态、
    无设置入口、无安装提示；能连上自建服务器；控制端连接时被控端弹窗点击接受；
    Win7（含 64 位）自动走 Sciter 内核、Win10/11 64 位走 Flutter 内核。
-   免安装版升级时先删旧 RustDeskData 文件夹再运行，否则沿用旧内核。
+   免安装版升级时先删旧 TeleDeskData 文件夹再运行，否则沿用旧内核。
    资源管理器里图标显示旧图多半是 Windows 图标缓存（改文件夹名或清 IconCache.db 验证），
    但任务栏图标若旧则是真问题，按「图标四层」排查。
 
@@ -96,12 +101,12 @@ U5 补丁把 `nsis/app.ico` 复制到 `flutter/assets/icon.ico`、
 
 将来升级时，对助理说一句即可（把版本号换成目标版本）：
 
-> 升级 RustDesk 定制客户端到 <新版本>，按仓库 syzykids/yuancheng 里
+> 升级 TeleDesk 定制客户端到 <新版本>，按仓库 syzykids/yuancheng 里
 > CUSTOM-BUILD.md 的流程做：同步上游、改版本号、触发全量构建、
 > 重新打包并把安装包和免安装版换到 Release，验完直链把链接发我。
 > 构建进度每约 15 分钟或有变化时报一次，卡住就说卡在哪一步。
 
 只换图标/界面不动版本时：
 
-> 按 CUSTOM-BUILD.md 换 RustDesk 定制客户端的图标（图我发你），
+> 按 CUSTOM-BUILD.md 换 TeleDesk 定制客户端的图标（图我发你），
 > 生成多尺寸 ico 后重编双内核、重新打包换 Release，验直链发我。
